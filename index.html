@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuickBooks – Plan Prototype</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #1c1c1e;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, sans-serif;
+}
+
+.device {
+  width: 393px; height: 852px; background: #000; border-radius: 54px;
+  position: relative;
+  box-shadow: 0 0 0 1.5px #3a3a3c, 0 0 0 3px #1c1c1e, 0 0 0 4px #48484a, 0 40px 80px rgba(0,0,0,0.7);
+  overflow: hidden; flex-shrink: 0;
+}
+.dynamic-island {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 34px; background: #000; border-radius: 20px; z-index: 200;
+}
+.home-indicator {
+  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  width: 134px; height: 5px; background: #000; border-radius: 3px;
+  opacity: 0.2; z-index: 200; pointer-events: none;
+}
+
+/* Views */
+.view { position: absolute; inset: 0; border-radius: 52px; overflow: hidden; display: none; flex-direction: column; background: #f2f2f7; }
+.view.active { display: flex; }
+
+/* Launcher */
+.launcher-screen {
+  background: #f2f2f7; flex: 1; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; padding: 48px 32px; gap: 16px;
+}
+.launcher-logo {
+  width: 72px; height: 72px; border-radius: 18px; background: #00892E;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 4px;
+}
+.launcher-title { font-size: 22px; font-weight: 700; color: #1c1c1e; letter-spacing: -0.4px; text-align: center; }
+.launcher-sub { font-size: 14px; color: #6c6c70; text-align: center; line-height: 1.45; margin-top: -4px; margin-bottom: 8px; }
+.var-btn {
+  width: 100%; padding: 18px 20px; border-radius: 14px; border: none;
+  font-family: inherit; cursor: pointer; text-align: center;
+  -webkit-tap-highlight-color: transparent; transition: opacity 0.1s;
+}
+.var-btn:active { opacity: 0.8; }
+.var-btn-a { background: #00892E; color: #fff; }
+.var-btn-b { background: #fff; color: #1c1c1e; border: 1.5px solid #d1d1d6; }
+.var-name { font-size: 17px; font-weight: 700; display: block; letter-spacing: -0.2px; }
+
+/* Status bar */
+.status-bar { flex-shrink: 0; height: 59px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 28px 10px; background: #f2f2f7; z-index: 50; }
+.status-time { font-size: 15px; font-weight: 600; color: #000; letter-spacing: -0.3px; }
+.status-icons { display: flex; gap: 7px; align-items: center; }
+
+/* Nav */
+.nav-bar { flex-shrink: 0; height: 44px; display: flex; align-items: center; justify-content: center; background: #f2f2f7; position: relative; z-index: 50; }
+.nav-back { position: absolute; left: 16px; display: flex; align-items: center; gap: 3px; color: #00892E; font-size: 17px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nav-title { font-size: 17px; font-weight: 600; color: #000; letter-spacing: -0.2px; }
+
+/* Scroll */
+.page-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; background: #f2f2f7; padding-bottom: 90px; }
+.page-scroll::-webkit-scrollbar { display: none; }
+
+/* Hero */
+.hero { background: #fff; padding: 18px 16px 0; }
+.hero-title { font-size: 22px; font-weight: 700; color: #1c1c1e; line-height: 1.25; letter-spacing: -0.4px; }
+
+/* Cards */
+.cards-track { background: #fff; padding: 14px 16px 6px; display: flex; gap: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.cards-track::-webkit-scrollbar { display: none; }
+.plan-card { flex: 0 0 148px; border: 1.5px solid #d1d1d6; border-radius: 10px; padding: 12px; background: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color 0.15s; }
+.plan-card.selected { border: 1.5px solid #00892E; }
+.badge-rec { background: #00892E; color: #fff; font-size: 9px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; padding: 3px 7px; border-radius: 4px; display: inline-block; margin-bottom: 7px; }
+.card-name { font-size: 14px; font-weight: 700; color: #1c1c1e; margin-bottom: 4px; }
+.card-desc { font-size: 11px; color: #6c6c70; line-height: 1.35; min-height: 42px; }
+.card-price-row { margin-top: 10px; display: flex; align-items: baseline; gap: 2px; flex-wrap: wrap; }
+.price-was { font-size: 11px; color: #8e8e93; text-decoration: line-through; margin-right: 1px; }
+.price-now { font-size: 20px; font-weight: 800; color: #1c1c1e; letter-spacing: -0.5px; }
+.price-mo { font-size: 13px; font-weight: 500; color: #1c1c1e; }
+.price-period { font-size: 11px; color: #6c6c70; margin-top: 2px; }
+.card-note { font-size: 11px; color: #6c6c70; margin-top: 4px; line-height: 1.3; }
+
+/* Free explore link */
+.explore-wrap { background: #fff; padding: 8px 16px 14px; border-top: 0.5px solid #f2f2f7; }
+.explore-link { font-size: 14px; color: #00892E; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+
+/* CTA inline */
+.cta-wrap { background: #fff; padding: 12px 16px 16px; }
+.cta-btn { width: 100%; padding: 15px; border-radius: 8px; border: none; background: #00892E; color: #fff; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; letter-spacing: -0.1px; -webkit-tap-highlight-color: transparent; transition: background 0.1s; display: block; }
+.cta-btn:active { background: #006b23; }
+
+/* Sticky CTA */
+.cta-sticky { position: absolute; bottom: 0; left: 0; right: 0; background: #fff; padding: 12px 16px 24px; border-top: 0.5px solid #e5e5ea; z-index: 100; transform: translateY(100%); transition: transform 0.22s ease; display: flex; align-items: center; gap: 12px; }
+.cta-sticky.visible { transform: translateY(0); }
+.cta-sticky-info { flex: 1; min-width: 0; }
+.cta-sticky-plan-name { font-size: 15px; font-weight: 700; color: #1c1c1e; letter-spacing: -0.2px; }
+.cta-sticky-price-row { display: flex; align-items: baseline; gap: 2px; flex-wrap: wrap; margin-top: 1px; }
+.cta-sticky-was { font-size: 11px; color: #8e8e93; text-decoration: line-through; margin-right: 2px; }
+.cta-sticky-now { font-size: 18px; font-weight: 800; color: #1c1c1e; letter-spacing: -0.5px; }
+.cta-sticky-mo { font-size: 12px; font-weight: 500; color: #1c1c1e; }
+.cta-sticky-period { font-size: 11px; color: #6c6c70; }
+.cta-sticky .cta-btn { flex-shrink: 0; width: auto; padding: 14px 20px; white-space: nowrap; }
+
+/* Sticky col header overlay */
+.col-header-sticky { position: absolute; top: 103px; left: 0; right: 0; display: grid; grid-template-columns: 1fr 76px 60px 52px; padding: 8px 16px 4px; background: #fff; border-bottom: 0.5px solid #e5e5ea; z-index: 40; overflow: hidden; transform: translateY(-100%); transition: transform 0.18s ease; }
+.col-header-sticky.visible { transform: translateY(0); }
+.col-header-sticky .col-stripe-hdr { position: absolute; top: 0; bottom: 0; background: rgba(212,215,220,0.2); pointer-events: none; z-index: 0; transition: left 0.18s ease, width 0.18s ease; }
+.col-header-sticky .col-hdr { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #1c1c1e; text-align: center; line-height: 1.2; padding: 5px 2px; border-radius: 4px; position: relative; z-index: 2; -webkit-tap-highlight-color: transparent; transition: opacity 0.1s; cursor: pointer; }
+.col-header-sticky .col-hdr:active { opacity: 0.6; }
+
+/* Section gap */
+.section-gap { height: 8px; background: #f2f2f7; }
+
+/* Table */
+.table-container { background: #fff; position: relative; }
+.col-stripe { position: absolute; top: 0; bottom: 0; width: 76px; background: rgba(212,215,220,0.2); pointer-events: none; z-index: 1; transition: left 0.18s ease, width 0.18s ease; }
+.col-header-row { display: grid; grid-template-columns: 1fr 76px 60px 52px; padding: 8px 16px 4px; background: #fff; border-bottom: 0.5px solid #e5e5ea; }
+.col-stripe-hdr { position: absolute; top: 0; bottom: 0; background: rgba(212,215,220,0.2); pointer-events: none; z-index: 0; transition: left 0.18s ease, width 0.18s ease; }
+.col-hdr { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #1c1c1e; text-align: center; line-height: 1.2; padding: 5px 2px; border-radius: 4px; position: relative; z-index: 2; -webkit-tap-highlight-color: transparent; transition: opacity 0.1s; cursor: pointer; }
+.col-hdr:active { opacity: 0.6; }
+
+.feat-row { display: grid; grid-template-columns: 1fr 76px 60px 52px; padding: 11px 16px; border-bottom: 0.5px solid #e5e5ea; align-items: center; min-height: 46px; position: relative; z-index: 2; }
+.feat-name { font-size: 13px; color: #1c1c1e; line-height: 1.35; }
+.feat-link { color: #0070c9; text-decoration: none; }
+.feat-badge-beta { font-size: 10px; font-weight: 600; color: #0070c9; border: 0.5px solid #0070c9; border-radius: 4px; padding: 1px 5px; display: inline-block; margin-left: 4px; vertical-align: middle; }
+.cell { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 2px; padding: 3px; min-height: 36px; position: relative; z-index: 2; }
+.cell-note { font-size: 10px; color: #6c6c70; text-align: center; }
+.section-row { display: grid; grid-template-columns: 1fr 76px 60px 52px; padding: 13px 16px 8px; border-bottom: 0.5px solid #e5e5ea; align-items: center; position: relative; z-index: 2; }
+.section-cell { min-height: 24px; }
+.plain-section-row { display: grid; grid-template-columns: 1fr 76px 60px 52px; padding: 13px 16px 8px; border-bottom: 0.5px solid #e5e5ea; align-items: center; position: relative; z-index: 2; }
+.section-title-wrap { display: flex; align-items: center; gap: 8px; }
+.section-label { font-size: 16px; font-weight: 700; color: #1c1c1e; }
+.avatar-wrap { display: flex; align-items: flex-start; gap: 8px; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: #d1d1d6; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.icon-item { display: flex; align-items: center; gap: 8px; }
+.feat-icon { width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.table-footer { display: flex; justify-content: center; padding: 14px 16px 24px; border-top: 0.5px solid #e5e5ea; }
+.table-footer a { font-size: 12px; color: #0070c9; text-decoration: none; padding: 0 10px; border-right: 0.5px solid #c7c7cc; }
+.table-footer a:last-child { border-right: none; }
+</style>
+</head>
+<body>
+<div class="device">
+  <div class="dynamic-island"></div>
+  <div class="home-indicator"></div>
+
+  <!-- ══════════════════════════════════════
+       LAUNCHER
+  ══════════════════════════════════════ -->
+  <div class="view active" id="view-launcher">
+    <div class="launcher-screen">
+      <div class="launcher-logo">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <path d="M20 8C13.4 8 8 13.4 8 20s5.4 12 12 12 12-5.4 12-12S26.6 8 20 8z" fill="white" opacity="0.25"/>
+          <path d="M15 20l4 4 7-8" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="launcher-title">QuickBooks Plans</div>
+      <div class="launcher-sub">Choose a prototype variant to preview</div>
+
+      <button class="var-btn var-btn-a" onclick="showView('a')">
+        <span class="var-name">Variant A</span>
+      </button>
+
+      <button class="var-btn var-btn-b" onclick="showView('b')">
+        <span class="var-name">Variant B</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       VARIANT A  (col-0=Lite, col-1=SimpleStart)
+  ══════════════════════════════════════ -->
+  <div class="view" id="view-a">
+    <div class="status-bar">
+      <div class="status-time">9:41</div>
+      <div class="status-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="none"><rect x="0" y="4" width="3" height="8" rx="1" fill="#000"/><rect x="4.5" y="2.5" width="3" height="9.5" rx="1" fill="#000"/><rect x="9" y="1" width="3" height="11" rx="1" fill="#000"/><rect x="13.5" y="0" width="3" height="12" rx="1" fill="#000" opacity="0.3"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="#000"><path d="M8 9.5a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 8 9.5z"/><path d="M4.5 7a5 5 0 0 1 7 0" stroke="#000" stroke-width="1.4" stroke-linecap="round" fill="none"/><path d="M1.5 4A9 9 0 0 1 14.5 4" stroke="#000" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" stroke="#000" stroke-opacity="0.35"/><rect x="1.5" y="1.5" width="18" height="9" rx="2.5" fill="#000"/><path d="M23 4v4a2 2 0 0 0 0-4z" fill="#000" fill-opacity="0.4"/></svg>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-back" onclick="showView('launcher')">
+        <svg width="9" height="16" viewBox="0 0 9 16" fill="none"><path d="M8 1L1 8l7 7" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="nav-title">Choose a plan</div>
+    </div>
+
+    <div class="col-header-sticky" id="a-colHeaderSticky">
+      <div class="col-stripe-hdr" id="a-colStripeHdrSticky"></div>
+      <div></div>
+      <div class="col-hdr" id="a-shdr-0" onclick="aPlan(0)">Lite</div>
+      <div class="col-hdr" id="a-shdr-1" onclick="aPlan(1)">Simple<br>Start</div>
+      <div></div>
+    </div>
+
+    <div class="cta-sticky" id="a-ctaSticky">
+      <div class="cta-sticky-info">
+        <div class="cta-sticky-plan-name" id="a-stickyName">Simple Start</div>
+        <div class="cta-sticky-price-row">
+          <span class="cta-sticky-was" id="a-stickyWas">$38</span>
+          <span class="cta-sticky-now" id="a-stickyNow">$10</span><span class="cta-sticky-mo">/mo</span>
+        </div>
+        <div class="cta-sticky-period" id="a-stickyPeriod">for 3 months</div>
+      </div>
+      <button class="cta-btn">Choose plan</button>
+    </div>
+
+    <div class="page-scroll" id="a-scroll">
+      <div class="hero"><div class="hero-title">Subscribe &amp; save, or start a 1 month trial</div></div>
+
+      <div class="cards-track">
+        <div class="plan-card" id="a-card-0" onclick="aPlan(0)">
+          <div class="card-name">Lite</div>
+          <div class="card-desc">Automate your solo finances and save on taxes with expert help</div>
+          <div class="card-price-row"><span class="price-was">$20</span><span class="price-now">$5</span><span class="price-mo">/mo</span></div>
+          <div class="price-period">for 3 months</div>
+        </div>
+        <div class="plan-card selected" id="a-card-1" onclick="aPlan(1)">
+          <div class="badge-rec">Recommended</div>
+          <div class="card-name">Simple Start</div>
+          <div class="card-desc">Build your financial foundation and know your cash flow.</div>
+          <div class="card-price-row"><span class="price-was">$38</span><span class="price-now">$10</span><span class="price-mo">/mo</span></div>
+          <div class="price-period">for 3 months</div>
+        </div>
+      </div>
+
+      <div class="cta-wrap" id="a-ctaInline"><button class="cta-btn">Choose plan</button></div>
+      <div class="explore-wrap"><a class="explore-link" href="#">Just starting out? Explore QuickBooks Free &nbsp;→</a></div>
+      <div class="section-gap"></div>
+
+      <div class="table-container" id="a-table">
+        <div class="col-stripe" id="a-colStripe"></div>
+        <div class="col-header-row" id="a-anchor" style="position:relative;">
+          <div class="col-stripe-hdr" id="a-colStripeHdr"></div>
+          <div></div>
+          <div class="col-hdr" id="a-hdr-0" onclick="aPlan(0)">Lite</div>
+          <div class="col-hdr" id="a-hdr-1" onclick="aPlan(1)">Simple<br>Start</div>
+          <div></div>
+        </div>
+
+        <div class="feat-row">
+          <div class="feat-name">1 user access</div>
+          <div class="cell" data-v="a" data-col="0"><!-- check --><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div></div>
+        </div>
+        <div class="feat-row">
+          <div class="feat-name">Accountant access</div>
+          <div class="cell" data-v="a" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div></div>
+        </div>
+
+        <div class="section-row">
+          <div class="section-title-wrap"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9" fill="#e8f0fe"/><path d="M8 10h6M8 13h4" stroke="#0070c9" stroke-width="1.4" stroke-linecap="round"/><circle cx="11" cy="6" r="1.2" fill="#0070c9"/></svg><span class="section-label">Intuit Intelligence</span></div>
+          <div class="section-cell" data-v="a" data-col="0"></div><div class="section-cell" data-v="a" data-col="1"></div><div></div>
+        </div>
+
+        <div class="feat-row">
+          <div class="avatar-wrap"><div class="avatar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="8" r="4" fill="#c8a47a"/><path d="M3 20c0-4.5 3.6-8 8-8s8 3.5 8 8" fill="#c8a47a"/></svg></div><span class="feat-name">Expert tax guidance</span></div>
+          <div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div></div>
+        </div>
+        <div class="feat-row">
+          <div class="avatar-wrap"><div class="avatar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="8" r="4" fill="#a0b8c8"/><path d="M3 20c0-4.5 3.6-8 8-8s8 3.5 8 8" fill="#a0b8c8"/></svg></div><div class="feat-name">Expert reviews your return for <span class="feat-link">100% accuracy</span> (fee at filing)</div></div>
+          <div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="cell-note">20% off fed. filing</div></div>
+          <div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div></div>
+        </div>
+        <div class="feat-row">
+          <div class="avatar-wrap"><div class="avatar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="8" r="4" fill="#9090b8"/><path d="M3 20c0-4.5 3.6-8 8-8s8 3.5 8 8" fill="#9090b8"/></svg></div><div style="display:flex;align-items:center;flex-wrap:wrap;gap:3px;"><span class="feat-name">Expert setup and onboarding</span><span class="feat-badge-beta">Beta</span></div></div>
+          <div class="cell" data-v="a" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div></div>
+        </div>
+        <div class="feat-row">
+          <div class="icon-item"><div class="feat-icon" style="background:#e8f0fe;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v7H9l-3 3v-3H2z" stroke="#0070c9" stroke-width="1.3" stroke-linejoin="round"/></svg></div><span class="feat-name">AI Chat for instant insights (25 questions/mo)</span></div>
+          <div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div></div>
+        </div>
+        <div class="feat-row">
+          <div class="icon-item"><div class="feat-icon" style="background:#fff3e0;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="5" width="5" height="7" rx="1.2" fill="#f5a623" opacity="0.7"/><rect x="9" y="5" width="5" height="7" rx="1.2" fill="#f5a623" opacity="0.35"/></svg></div><span class="feat-name">Categorizes expenses</span></div>
+          <div class="cell" data-v="a" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div></div>
+        </div>
+        <div class="feat-row">
+          <div class="icon-item"><div class="feat-icon" style="background:#e8f5e9;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 12l3-5 3 3 2-4 3 4" stroke="#00892E" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="feat-name">Maximizes tax deductions</span></div>
+          <div class="cell" data-v="a" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+          <div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+          <div></div>
+        </div>
+
+        <div class="plain-section-row"><span class="section-label">Top features</span><div class="section-cell" data-v="a" data-col="0"></div><div class="section-cell" data-v="a" data-col="1"></div><div></div></div>
+
+        <div class="feat-row"><div class="feat-name">Track income/expenses</div><div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div></div></div>
+        <div class="feat-row"><div class="feat-name">Send custom invoices/estimates</div><div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="cell-note">Recurring invoices</div></div><div></div></div>
+        <div class="feat-row"><div class="feat-name">Take payments</div><div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div></div></div>
+        <div class="feat-row"><div class="feat-name">Snap receipts</div><div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div></div></div>
+        <div class="feat-row"><div class="feat-name">Auto-track mileage</div><div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div></div></div>
+        <div class="feat-row"><div class="feat-name">Automate sales tax and bill pay</div><div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div></div></div>
+        <div class="feat-row"><div class="feat-name">Run reports</div><div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="cell-note">More Reports</div></div><div></div></div>
+        <div class="feat-row"><div class="feat-name">Track 1099 contractors</div><div class="cell" data-v="a" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="cell-note">3</div></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="cell-note">Unlimited</div></div><div></div></div>
+
+        <div class="plain-section-row"><span class="section-label">Web features</span><div class="section-cell" data-v="a" data-col="0"></div><div class="section-cell" data-v="a" data-col="1"></div><div></div></div>
+
+        <div class="feat-row"><div class="feat-name">See cash flow history</div><div class="cell" data-v="a" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div></div></div>
+        <div class="feat-row"><div class="feat-name">Customize chart of accounts</div><div class="cell" data-v="a" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div></div></div>
+        <div class="feat-row"><div class="feat-name">Attach Payroll and other QuickBooks services</div><div class="cell" data-v="a" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="a" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div></div></div>
+
+        <div class="table-footer"><a href="#">*Offer details</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Restore</a></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       VARIANT B  (col-0=Free, col-1=Lite, col-2=SimpleStart)
+  ══════════════════════════════════════ -->
+  <div class="view" id="view-b">
+    <div class="status-bar">
+      <div class="status-time">9:41</div>
+      <div class="status-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="none"><rect x="0" y="4" width="3" height="8" rx="1" fill="#000"/><rect x="4.5" y="2.5" width="3" height="9.5" rx="1" fill="#000"/><rect x="9" y="1" width="3" height="11" rx="1" fill="#000"/><rect x="13.5" y="0" width="3" height="12" rx="1" fill="#000" opacity="0.3"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="#000"><path d="M8 9.5a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 8 9.5z"/><path d="M4.5 7a5 5 0 0 1 7 0" stroke="#000" stroke-width="1.4" stroke-linecap="round" fill="none"/><path d="M1.5 4A9 9 0 0 1 14.5 4" stroke="#000" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" stroke="#000" stroke-opacity="0.35"/><rect x="1.5" y="1.5" width="18" height="9" rx="2.5" fill="#000"/><path d="M23 4v4a2 2 0 0 0 0-4z" fill="#000" fill-opacity="0.4"/></svg>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-back" onclick="showView('launcher')">
+        <svg width="9" height="16" viewBox="0 0 9 16" fill="none"><path d="M8 1L1 8l7 7" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="nav-title">Choose a plan</div>
+    </div>
+
+    <div class="col-header-sticky" id="b-colHeaderSticky">
+      <div class="col-stripe-hdr" id="b-colStripeHdrSticky"></div>
+      <div></div>
+      <div class="col-hdr" id="b-shdr-0" onclick="bPlan(0)">Free</div>
+      <div class="col-hdr" id="b-shdr-1" onclick="bPlan(1)">Lite</div>
+      <div class="col-hdr" id="b-shdr-2" onclick="bPlan(2)">Simple<br>Start</div>
+    </div>
+
+    <div class="cta-sticky" id="b-ctaSticky">
+      <div class="cta-sticky-info">
+        <div class="cta-sticky-plan-name" id="b-stickyName">Simple Start</div>
+        <div class="cta-sticky-price-row">
+          <span class="cta-sticky-was" id="b-stickyWas">$38</span>
+          <span class="cta-sticky-now" id="b-stickyNow">$10</span><span class="cta-sticky-mo">/mo</span>
+        </div>
+        <div class="cta-sticky-period" id="b-stickyPeriod">for 3 months</div>
+      </div>
+      <button class="cta-btn">Choose plan</button>
+    </div>
+
+    <div class="page-scroll" id="b-scroll">
+      <div class="hero"><div class="hero-title">Subscribe &amp; save, or start a 1 month trial</div></div>
+
+      <div class="cards-track">
+        <div class="plan-card" id="b-card-0" onclick="bPlan(0)">
+          <div class="card-name">Free</div>
+          <div class="card-desc">Save on taxes with expert help</div>
+          <div class="card-price-row"><span class="price-now">$0</span><span class="price-mo">/mo</span></div>
+          <div class="card-note">No credit card required</div>
+        </div>
+        <div class="plan-card" id="b-card-1" onclick="bPlan(1)">
+          <div class="card-name">Lite</div>
+          <div class="card-desc">Automate your solo finances and save on taxes with expert help</div>
+          <div class="card-price-row"><span class="price-was">$20</span><span class="price-now">$5</span><span class="price-mo">/mo</span></div>
+          <div class="price-period">for 3 months</div>
+        </div>
+        <div class="plan-card selected" id="b-card-2" onclick="bPlan(2)">
+          <div class="badge-rec">Recommended</div>
+          <div class="card-name">Simple Start</div>
+          <div class="card-desc">Build your financial foundation and know your cash flow.</div>
+          <div class="card-price-row"><span class="price-was">$38</span><span class="price-now">$10</span><span class="price-mo">/mo</span></div>
+          <div class="price-period">for 3 months</div>
+        </div>
+      </div>
+
+      <div class="cta-wrap" id="b-ctaInline"><button class="cta-btn">Choose plan</button></div>
+      <div class="section-gap"></div>
+
+      <div class="table-container" id="b-table">
+        <div class="col-stripe" id="b-colStripe"></div>
+        <div class="col-header-row" id="b-anchor" style="position:relative;">
+          <div class="col-stripe-hdr" id="b-colStripeHdr"></div>
+          <div></div>
+          <div class="col-hdr" id="b-hdr-0" onclick="bPlan(0)">Free</div>
+          <div class="col-hdr" id="b-hdr-1" onclick="bPlan(1)">Lite</div>
+          <div class="col-hdr" id="b-hdr-2" onclick="bPlan(2)">Simple<br>Start</div>
+        </div>
+
+        <div class="feat-row"><div class="feat-name">1 user access</div><div class="cell" data-v="b" data-col="0"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="feat-name">Accountant access</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+
+        <div class="section-row"><div class="section-title-wrap"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="9" fill="#e8f0fe"/><path d="M8 10h6M8 13h4" stroke="#0070c9" stroke-width="1.4" stroke-linecap="round"/><circle cx="11" cy="6" r="1.2" fill="#0070c9"/></svg><span class="section-label">Intuit Intelligence</span></div><div class="section-cell" data-v="b" data-col="0"></div><div class="section-cell" data-v="b" data-col="1"></div><div class="section-cell" data-v="b" data-col="2"></div></div>
+
+        <div class="feat-row"><div class="avatar-wrap"><div class="avatar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="8" r="4" fill="#c8a47a"/><path d="M3 20c0-4.5 3.6-8 8-8s8 3.5 8 8" fill="#c8a47a"/></svg></div><span class="feat-name">Expert tax guidance</span></div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="avatar-wrap"><div class="avatar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="8" r="4" fill="#a0b8c8"/><path d="M3 20c0-4.5 3.6-8 8-8s8 3.5 8 8" fill="#a0b8c8"/></svg></div><div class="feat-name">Expert reviews your return for <span class="feat-link">100% accuracy</span> (fee at filing)</div></div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="cell-note">20% off fed. filing</div></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="avatar-wrap"><div class="avatar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="8" r="4" fill="#9090b8"/><path d="M3 20c0-4.5 3.6-8 8-8s8 3.5 8 8" fill="#9090b8"/></svg></div><div style="display:flex;align-items:center;flex-wrap:wrap;gap:3px;"><span class="feat-name">Expert setup and onboarding</span><span class="feat-badge-beta">Beta</span></div></div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="icon-item"><div class="feat-icon" style="background:#e8f0fe;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 3h12v7H9l-3 3v-3H2z" stroke="#0070c9" stroke-width="1.3" stroke-linejoin="round"/></svg></div><span class="feat-name">AI Chat for instant insights (25 questions/mo)</span></div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="icon-item"><div class="feat-icon" style="background:#fff3e0;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="5" width="5" height="7" rx="1.2" fill="#f5a623" opacity="0.7"/><rect x="9" y="5" width="5" height="7" rx="1.2" fill="#f5a623" opacity="0.35"/></svg></div><span class="feat-name">Categorizes expenses</span></div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="icon-item"><div class="feat-icon" style="background:#e8f5e9;"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 12l3-5 3 3 2-4 3 4" stroke="#00892E" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="feat-name">Maximizes tax deductions</span></div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+
+        <div class="plain-section-row"><span class="section-label">Top features</span><div class="section-cell" data-v="b" data-col="0"></div><div class="section-cell" data-v="b" data-col="1"></div><div class="section-cell" data-v="b" data-col="2"></div></div>
+
+        <div class="feat-row"><div class="feat-name">Track income/expenses</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="feat-name">Send custom invoices/estimates</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="cell-note">Recurring invoices</div></div></div>
+        <div class="feat-row"><div class="feat-name">Take payments</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="feat-name">Snap receipts</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="feat-name">Auto-track mileage</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="feat-name">Automate sales tax and bill pay</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="feat-name">Run reports</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="cell-note">More Reports</div></div></div>
+        <div class="feat-row"><div class="feat-name">Track 1099 contractors</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="cell-note">3</div></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="cell-note">Unlimited</div></div></div>
+
+        <div class="plain-section-row"><span class="section-label">Web features</span><div class="section-cell" data-v="b" data-col="0"></div><div class="section-cell" data-v="b" data-col="1"></div><div class="section-cell" data-v="b" data-col="2"></div></div>
+
+        <div class="feat-row"><div class="feat-name">See cash flow history</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="feat-name">Customize chart of accounts</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+        <div class="feat-row"><div class="feat-name">Attach Payroll and other QuickBooks services</div><div class="cell" data-v="b" data-col="0"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="1"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2L2 12" stroke="#c7c7cc" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="cell" data-v="b" data-col="2"><svg width="16" height="13" viewBox="0 0 16 13"><path d="M1 6.5l4.5 5L15 1" stroke="#00892E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
+
+        <div class="table-footer"><a href="#">*Offer details</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Restore</a></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /device -->
+
+<script>
+// ── Navigation ───────────────────────────────────────
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  if (id === 'a') { setTimeout(() => { aInit(); aOnScroll(); }, 60); }
+  if (id === 'b') { setTimeout(() => { bInit(); bOnScroll(); }, 60); }
+}
+
+// ── Helpers ──────────────────────────────────────────
+function pos(tableId, hdrId) {
+  const t = document.getElementById(tableId), h = document.getElementById(hdrId);
+  if (!t || !h) return { left: 0, width: 60 };
+  const tr = t.getBoundingClientRect(), hr = h.getBoundingClientRect();
+  return { left: hr.left - tr.left, width: hr.width };
+}
+function spos(overlayId, hdrId) {
+  const o = document.getElementById(overlayId), h = document.getElementById(hdrId);
+  if (!o || !h) return { left: 0, width: 60 };
+  const or = o.getBoundingClientRect(), hr = h.getBoundingClientRect();
+  return { left: hr.left - or.left, width: hr.width };
+}
+function setStripe(el, p) { if(el){el.style.left=p.left+'px';el.style.width=p.width+'px';} }
+function setHdrs(pfxs, count, activeCol) {
+  for (let i = 0; i < count; i++) {
+    pfxs.forEach(pfx => {
+      const el = document.getElementById(pfx + i);
+      if (el) { el.style.color = i===activeCol ? '#1c1c1e' : '#8e8e93'; el.style.fontWeight = i===activeCol ? '700' : '500'; }
+    });
+  }
+}
+function updateStickyInfo(nameId, wasId, nowId, periodId, plan) {
+  document.getElementById(nameId).textContent = plan.name;
+  document.getElementById(nowId).textContent = plan.now;
+  const w = document.getElementById(wasId);
+  w.textContent = plan.was||''; w.style.display = plan.was ? 'inline' : 'none';
+  const p = document.getElementById(periodId);
+  p.textContent = plan.period||''; p.style.display = plan.period ? 'block' : 'none';
+}
+
+// ── VARIANT A ────────────────────────────────────────
+const aPlans = [
+  { name:'Lite',         was:'$20', now:'$5',  period:'for 3 months' },
+  { name:'Simple Start', was:'$38', now:'$10', period:'for 3 months' },
+];
+let aCol = 1;
+let aScrollBound = false;
+
+function aStripes() {
+  setStripe(document.getElementById('a-colStripe'),          pos('a-table','a-hdr-'+aCol));
+  setStripe(document.getElementById('a-colStripeHdr'),       pos('a-table','a-hdr-'+aCol));
+  setStripe(document.getElementById('a-colStripeHdrSticky'), spos('a-colHeaderSticky','a-shdr-'+aCol));
+  setHdrs(['a-hdr-','a-shdr-'], 2, aCol);
+}
+
+function aPlan(col) {
+  aCol = col;
+  [0,1].forEach(i => document.getElementById('a-card-'+i).classList.toggle('selected', i===col));
+  aStripes();
+  updateStickyInfo('a-stickyName','a-stickyWas','a-stickyNow','a-stickyPeriod', aPlans[col]);
+}
+
+function aOnScroll() {
+  const ps = document.getElementById('a-scroll');
+  const sr = ps.getBoundingClientRect();
+  const anchor = document.getElementById('a-anchor');
+  if (anchor) document.getElementById('a-colHeaderSticky').classList.toggle('visible', anchor.getBoundingClientRect().top < sr.top);
+  const cta = document.getElementById('a-ctaInline');
+  if (cta) document.getElementById('a-ctaSticky').classList.toggle('visible', cta.getBoundingClientRect().bottom < sr.top);
+}
+
+function aInit() {
+  document.getElementById('a-scroll').scrollTop = 0;
+  if (!aScrollBound) {
+    document.getElementById('a-scroll').addEventListener('scroll', aOnScroll, { passive: true });
+    aScrollBound = true;
+  }
+  aPlan(1);
+}
+
+// ── VARIANT B ────────────────────────────────────────
+const bPlans = [
+  { name:'Free',         was:null,  now:'$0',  period:null           },
+  { name:'Lite',         was:'$20', now:'$5',  period:'for 3 months' },
+  { name:'Simple Start', was:'$38', now:'$10', period:'for 3 months' },
+];
+let bCol = 2;
+let bScrollBound = false;
+
+function bStripes() {
+  setStripe(document.getElementById('b-colStripe'),          pos('b-table','b-hdr-'+bCol));
+  setStripe(document.getElementById('b-colStripeHdr'),       pos('b-table','b-hdr-'+bCol));
+  setStripe(document.getElementById('b-colStripeHdrSticky'), spos('b-colHeaderSticky','b-shdr-'+bCol));
+  setHdrs(['b-hdr-','b-shdr-'], 3, bCol);
+}
+
+function bPlan(col) {
+  bCol = col;
+  [0,1,2].forEach(i => document.getElementById('b-card-'+i).classList.toggle('selected', i===col));
+  bStripes();
+  updateStickyInfo('b-stickyName','b-stickyWas','b-stickyNow','b-stickyPeriod', bPlans[col]);
+}
+
+function bOnScroll() {
+  const ps = document.getElementById('b-scroll');
+  const sr = ps.getBoundingClientRect();
+  const anchor = document.getElementById('b-anchor');
+  if (anchor) document.getElementById('b-colHeaderSticky').classList.toggle('visible', anchor.getBoundingClientRect().top < sr.top);
+  const cta = document.getElementById('b-ctaInline');
+  if (cta) document.getElementById('b-ctaSticky').classList.toggle('visible', cta.getBoundingClientRect().bottom < sr.top);
+}
+
+function bInit() {
+  document.getElementById('b-scroll').scrollTop = 0;
+  if (!bScrollBound) {
+    document.getElementById('b-scroll').addEventListener('scroll', bOnScroll, { passive: true });
+    bScrollBound = true;
+  }
+  bPlan(2);
+}
+</script>
+</body>
+</html>
